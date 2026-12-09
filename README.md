@@ -852,9 +852,7 @@ Please ensure your changes pass the project's CI checks before submitting a pull
 | Document                                       | Description                                                   |
 | ---------------------------------------------- | ------------------------------------------------------------- |
 | [Main README](./README.md)                     | Project overview, architecture and development                |
-| [Documentation Index](./docs/README.md)        | Documentation navigation                                      |
 | [Kubernetes & Helm](./docs/KUBERNETES-HELM.md) | Complete Kubernetes, Helm, GHCR, CI/CD and Argo CD deployment |
-| [GitOps Guide](./gitops/README.md)             | GitOps configuration and Argo CD                              |
 
 ---
 
