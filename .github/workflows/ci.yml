@@ -1,10 +1,11 @@
 # ============================================================
 # CI — runs on EVERY branch (push) and on pull requests.
 #
-# Three independent gates:
-#   1. format:check  → prettier --check (no writes)
-#   2. typecheck     → turbo typecheck (tsc --noEmit per package)
-#   3. test          → vitest run (mocked DB, no live services needed)
+# Four independent gates:
+#   1. format:check  → Prettier formatting validation
+#   2. typecheck     → TypeScript type checking
+#   3. test          → Vitest test suite
+#   4. helm          → Helm chart linting and template rendering
 # ============================================================
 
 name: CI
@@ -19,16 +20,23 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   format:
     name: Format check
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v5
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -44,12 +52,16 @@ jobs:
   typecheck:
     name: Type check
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v5
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -65,12 +77,16 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v5
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -82,3 +98,37 @@ jobs:
 
       - name: Run tests
         run: pnpm run test
+
+  helm:
+    name: Helm validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: latest
+
+      - name: Verify Helm installation
+        run: helm version
+
+      - name: Lint default Helm chart
+        run: helm lint ./helm
+
+      - name: Lint development values
+        run: helm lint ./helm -f ./helm/values-dev.yaml
+
+      - name: Lint production values
+        run: helm lint ./helm -f ./helm/values-prod.yaml
+
+      - name: Render default manifests
+        run: helm template hackhub ./helm --debug
+
+      - name: Render development manifests
+        run: helm template hackhub ./helm -f ./helm/values-dev.yaml
+
+      - name: Render production manifests
+        run: helm template hackhub ./helm -f ./helm/values-prod.yaml

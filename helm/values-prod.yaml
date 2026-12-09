@@ -1,0 +1,7 @@
+common: nodeEnv: production corsOrigin:
+"https://hackhub.example.com,https://admin.hackhub.example.com,https://judge.hackhub.example.com"
+ingress: enabled: true className: nginx host: hackhub.example.com adminHost:
+admin.hackhub.example.com judgeHost: judge.hackhub.example.com tls: enabled:
+true secretName: hackhub-tls postgres: storage: 20Gi redis: storage: 5Gi apps:
+web: replicas: 2 api-gateway: replicas: 2 autoscaling: enabled: false
+disruptionBudget: enabled: false
