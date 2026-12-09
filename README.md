@@ -1,414 +1,322 @@
-# HackHub
+# 🚀 HackHub
 
-A full-stack **hackathon collaboration platform** — teams, projects, hackathons, submissions, judging, real-time chat, and a public showcase — built as a **pnpm + Turborepo monorepo** with 3 Next.js frontends, 7 Express microservices behind an API gateway, and a built-in **LGTM observability stack** (Grafana, Loki, Tempo, Mimir/Prometheus).
+**Build. Collaborate. Compete. Showcase.**
 
----
+HackHub is a full-stack **hackathon collaboration platform** designed to bring developers, teams, judges, and administrators together in one place.
 
-## Table of contents
+It provides everything needed to organize hackathons, build collaborative projects, manage teams, submit solutions, evaluate projects, communicate in real time, and showcase completed work.
 
-- [What you get](#what-you-get)
-- [Tech stack](#tech-stack)
-- [Architecture](#architecture)
-- [Monorepo layout](#monorepo-layout)
-- [Ports](#ports)
-- [Quick start — Docker (full stack)](#quick-start--docker-full-stack)
-- [Quick start — local dev](#quick-start--local-dev)
-- [Scripts reference](#scripts-reference)
-- [Environment variables](#environment-variables)
-- [Database](#database)
-- [Testing & code quality](#testing--code-quality)
-- [Observability (LGTM)](#observability-lgtm)
-- [How the Docker images are built](#how-the-docker-images-are-built)
-- [Troubleshooting](#troubleshooting)
+Built with a **pnpm + Turborepo monorepo architecture**, HackHub combines three Next.js frontends, six Express microservices, a centralized API gateway, and an integrated LGTM observability stack.
+
+The platform also supports containerized deployment using Docker and a production-oriented Kubernetes infrastructure powered by Helm, GitHub Actions, GHCR, and Argo CD.
 
 ---
 
-## What you get
+## ✨ Features
 
-| Area                 | Features                                                                                                                                        |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Auth**             | Register, login, refresh-token rotation, OTP email verification, forgot/reset password, JWT access + refresh (httpOnly cookies), bcrypt hashing |
-| **Projects & teams** | Create projects, tasks, team creation/join/leave, member management, submissions                                                                |
-| **Hackathons**       | Create/browse hackathons, registration, project submission per hackathon                                                                        |
-| **Judging**          | Judge login via registration codes, submission review, evaluations, leaderboard                                                                 |
-| **Chat**             | Real-time Socket.io chat — rooms, DMs, unread counts, history                                                                                   |
-| **Showcase**         | Public project feed, likes, comments, leaderboard, stats                                                                                        |
-| **Admin console**    | Manage users, teams, projects, hackathons, judges + overview dashboard                                                                          |
-| **Observability**    | OpenTelemetry traces/metrics/logs from every service → Grafana dashboard (auto-provisioned)                                                     |
-
----
-
-## Tech stack
-
-### Frontend (3 apps)
-
-| Tech                                                       | Version / notes                      |
-| ---------------------------------------------------------- | ------------------------------------ |
-| **Next.js** (App Router)                                   | 16.2.6                               |
-| **React**                                                  | 19.2.4                               |
-| **Tailwind CSS**                                           | 4.3                                  |
-| **shadcn/ui** + Radix UI + Base UI                         | component system in `packages/ui`    |
-| **Zustand**                                                | client state                         |
-| **Framer Motion**, **Lucide**, **Sonner**, **next-themes** | animations, icons, toasts, dark mode |
-| **Axios**                                                  | HTTP client                          |
-| **socket.io-client**                                       | real-time chat                       |
-
-### Backend (7 services + gateway)
-
-| Tech                                                             | Notes                                                          |
-| ---------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Express 5**                                                    | HTTP servers                                                   |
-| **tsx**                                                          | TypeScript execution at runtime (no build step)                |
-| **Socket.io 4**                                                  | chat service + WS proxying through the gateway                 |
-| **Zod**                                                          | request validation + env validation (services exit on bad env) |
-| **Prisma** (with `@prisma/adapter-pg`)                           | PostgreSQL ORM, 21 models                                      |
-| **ioredis**                                                      | Redis client (Upstash `rediss://` TLS supported)               |
-| **JWT + bcrypt**                                                 | auth (via `@workspace/utils` / auth-service)                   |
-| **nodemailer (Gmail)**                                           | OTP / email verification                                       |
-| **helmet, cors, compression, express-rate-limit, cookie-parser** | gateway middleware                                             |
-| **express-http-proxy**                                           | gateway → service proxying                                     |
-
-### Platform & tooling
-
-| Tech                                        | Notes                                                                  |
-| ------------------------------------------- | ---------------------------------------------------------------------- |
-| **pnpm 10.33.4** workspaces                 | `apps/*` + `packages/*`                                                |
-| **Turborepo 2.9**                           | task orchestration (build/dev/lint/typecheck/test)                     |
-| **Node ≥ 20** (22 in Docker)                | engines requirement                                                    |
-| **TypeScript 5**                            | strict, shared configs                                                 |
-| **Vitest 4 + supertest**                    | 553 tests across the workspace                                         |
-| **ESLint 9 + Prettier** (+ Tailwind plugin) | lint/format                                                            |
-| **Husky + lint-staged**                     | pre-commit auto-fix                                                    |
-| **PostgreSQL 16**                           | local Docker or Neon                                                   |
-| **Redis 7**                                 | local Docker or Upstash                                                |
-| **OpenTelemetry**                           | auto-instrumentations, OTLP HTTP exporters (traces, metrics @5s, logs) |
-| **Winston** (+ daily rotate) + **morgan**   | structured logging / HTTP logs                                         |
-| **ImageKit**                                | avatar & image uploads                                                 |
-| **Docker**                                  | multi-stage images for all 10 apps + `docker compose` full stack       |
+| Module            | Features                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| 🔐 Authentication | Registration, login, JWT authentication, refresh-token rotation, OTP email verification, password reset |
+| 👥 Teams          | Create teams, join or leave teams, manage members, collaborate                                          |
+| 📁 Projects       | Create projects, manage tasks, collaborate, submit projects                                             |
+| 🏆 Hackathons     | Create and browse hackathons, register, manage participation, submit solutions                          |
+| ⚖️ Judging        | Judge authentication, submission reviews, evaluations, scoring, leaderboards                            |
+| 💬 Real-time Chat | Socket.io messaging, chat rooms, direct messages, message history, unread counts                        |
+| 🌐 Showcase       | Public project feed, likes, comments, project discovery, statistics                                     |
+| 🛡️ Admin Console  | Manage users, teams, projects, hackathons, judges, and platform statistics                              |
+| 📊 Observability  | Distributed tracing, metrics, centralized logs, Grafana dashboards                                      |
 
 ---
 
-## Architecture
+## 🛠️ Tech Stack
 
-### System overview
+### Frontend
+
+| Technology         | Purpose                         |
+| ------------------ | ------------------------------- |
+| Next.js 16         | React framework and App Router  |
+| React 19           | UI development                  |
+| TypeScript 5       | Static typing                   |
+| Tailwind CSS 4     | Styling                         |
+| shadcn/ui          | Reusable UI components          |
+| Radix UI + Base UI | Accessible component primitives |
+| Zustand            | Client-side state management    |
+| Framer Motion      | Animations                      |
+| Axios              | HTTP requests                   |
+| Socket.io Client   | Real-time communication         |
+| Lucide React       | Icons                           |
+| Sonner             | Toast notifications             |
+| next-themes        | Theme management                |
+
+### Backend
+
+| Technology         | Purpose                               |
+| ------------------ | ------------------------------------- |
+| Node.js 22         | Runtime                               |
+| Express 5          | Microservice HTTP servers             |
+| TypeScript         | Backend development                   |
+| tsx                | TypeScript execution                  |
+| Prisma             | Database ORM                          |
+| PostgreSQL 16      | Relational database                   |
+| Redis 7            | Caching and supporting infrastructure |
+| ioredis            | Redis client                          |
+| Socket.io 4        | Real-time communication               |
+| Zod                | Validation                            |
+| JWT                | Authentication                        |
+| bcrypt             | Password hashing                      |
+| Nodemailer         | Email and OTP delivery                |
+| ImageKit           | Image and avatar uploads              |
+| express-http-proxy | API gateway routing                   |
+| Helmet             | HTTP security headers                 |
+| Winston + Morgan   | Application and HTTP logging          |
+
+### DevOps & Infrastructure
+
+| Technology                | Purpose                                        |
+| ------------------------- | ---------------------------------------------- |
+| pnpm 10                   | Package management                             |
+| Turborepo 2               | Monorepo orchestration                         |
+| Docker                    | Containerization                               |
+| Docker Compose            | Local infrastructure and full-stack deployment |
+| Kubernetes (k3s)          | Container orchestration                        |
+| Helm 3                    | Kubernetes package management                  |
+| GitHub Container Registry | Docker image storage                           |
+| GitHub Actions            | CI/CD automation                               |
+| Semantic Release          | Automated versioning                           |
+| Argo CD                   | GitOps continuous deployment                   |
+| OpenTelemetry             | Observability instrumentation                  |
+| Grafana                   | Monitoring dashboards                          |
+| Loki                      | Log aggregation                                |
+| Tempo                     | Distributed tracing                            |
+| Prometheus/Mimir          | Metrics                                        |
+| Vitest                    | Testing                                        |
+| Supertest                 | HTTP integration testing                       |
+| ESLint + Prettier         | Code quality and formatting                    |
+| Husky + lint-staged       | Git hooks                                      |
+
+---
+
+## 🏗️ Architecture
+
+HackHub follows a modular microservices architecture inside a pnpm + Turborepo monorepo.
+
+### System Architecture
 
 ```mermaid
-flowchart LR
-    B["🌐 Browsers<br/>(User / Judge / Admin)"]
+flowchart TB
+    USER["Users / Judges / Admins"]
 
-    subgraph FE["Frontends — Next.js 16"]
-        WEB["web :3000<br/>main platform"]
-        ADM["admin :3001<br/>admin console"]
-        JDG["judge :3002<br/>judge console"]
+    subgraph FRONTEND["Frontend Applications"]
+        WEB["Web App :3000"]
+        ADMIN["Admin App :3001"]
+        JUDGE["Judge App :3002"]
     end
 
-    subgraph GW["API Gateway :8080"]
-        GWK["express-http-proxy<br/>JWT guard · rate-limit<br/>helmet · CORS · compression"]
+    GW["API Gateway :8080"]
+
+    subgraph BACKEND["Express Backend Services"]
+        AUTH["Auth Service :6001"]
+        PROJECT["Project Service :5002"]
+        JUDGING["Judge Service :5003"]
+        SHOWCASE["Showcase Service :5004"]
+        CHAT["Chat Service :5005"]
+        ADMINAPI["Admin Service :5006"]
     end
 
-    subgraph SVC["Backend services — Express + tsx"]
-        AUTH["auth-service :6001"]
-        PROJ["project-service :5002"]
-        JUDG["judge-service :5003"]
-        SHOW["showcase-service :5004"]
-        CHAT["chat-service :5005<br/>socket.io"]
-        ADMN["admin-service :5006"]
+    subgraph DATABASE["Data Layer"]
+        PG[("PostgreSQL 16")]
+        REDIS[("Redis 7")]
     end
 
-    subgraph DATA["Data layer"]
-        PG[("PostgreSQL 16<br/>Prisma · 21 models")]
-        RD[("Redis 7<br/>cache · rate-limit · sessions")]
+    subgraph OBS["Observability"]
+        OTEL["OpenTelemetry"]
+        GRAFANA["Grafana"]
+        LOKI["Loki"]
+        TEMPO["Tempo"]
+        PROM["Prometheus / Mimir"]
     end
 
-    subgraph OBS["Observability — LGTM :3009"]
-        OTLP["OTLP receiver<br/>:4317 gRPC / :4318 HTTP"]
-        LOKI["Loki :3100<br/>logs"]
-        TEMPO["Tempo<br/>traces"]
-        MIMI["Prometheus/Mimir :9090<br/>metrics"]
-        GRAF["Grafana :3009<br/>auto-provisioned dashboard"]
-    end
+    USER --> FRONTEND
+    FRONTEND --> GW
 
-    B --> FE
-    FE -->|"REST + WS (socket.io)"| GWK
-    GWK --> AUTH & PROJ & JUDG & SHOW & CHAT & ADMN
-    AUTH & PROJ & JUDG & SHOW & CHAT & ADMN --> PG
-    AUTH & CHAT & GWK --> RD
+    GW --> AUTH
+    GW --> PROJECT
+    GW --> JUDGING
+    GW --> SHOWCASE
+    GW --> CHAT
+    GW --> ADMINAPI
 
-    SVC -.->|"OpenTelemetry"| OTLP
-    OTLP --> LOKI & TEMPO & MIMI
-    LOKI & TEMPO & MIMI --> GRAF
+    AUTH --> PG
+    PROJECT --> PG
+    JUDGING --> PG
+    SHOWCASE --> PG
+    CHAT --> PG
+    ADMINAPI --> PG
+
+    AUTH --> REDIS
+    CHAT --> REDIS
+    GW --> REDIS
+
+    BACKEND -.-> OTEL
+    OTEL --> GRAFANA
+    OTEL --> LOKI
+    OTEL --> TEMPO
+    OTEL --> PROM
 ```
 
-### Gateway routing
+### Frontend Applications
 
-All traffic enters through **one origin** (`http://localhost:8080`). The gateway verifies the JWT, injects `x-user-id` / `x-user-role` headers, and proxies to the right service:
+| Application | Port | Responsibility                    |
+| ----------- | ---: | --------------------------------- |
+| Web         | 3000 | Main platform for users           |
+| Admin       | 3001 | Platform administration           |
+| Judge       | 3002 | Submission evaluation and judging |
 
-| Gateway path      | Target service           | Auth                                             |
-| ----------------- | ------------------------ | ------------------------------------------------ |
-| `/api/auth`       | auth-service `:6001`     | route guard (public auth endpoints pass through) |
-| `/api/projects`   | project-service `:5002`  | JWT required                                     |
-| `/api/hackathons` | project-service `:5002`  | GETs public, register/join needs JWT             |
-| `/api/judges`     | judge-service `:5003`    | login public, rest JWT                           |
-| `/api/showcase`   | showcase-service `:5004` | GETs public, like/comment JWT                    |
-| `/api/chat`       | chat-service `:5005`     | JWT required (REST + WS upgrade)                 |
-| `/api/admin`      | admin-service `:5006`    | JWT required (roles checked in-service)          |
-| `/gateway-health` | gateway itself           | public health check                              |
+### Backend Applications
 
-### Auth request flow
+| Service          | Port | Responsibility                                          |
+| ---------------- | ---: | ------------------------------------------------------- |
+| API Gateway      | 8080 | Centralized API entry point, JWT validation and routing |
+| Auth Service     | 6001 | Authentication, OTP and user profiles                   |
+| Project Service  | 5002 | Projects, teams, tasks and hackathons                   |
+| Judge Service    | 5003 | Judging, evaluations and leaderboard                    |
+| Showcase Service | 5004 | Public project feed, likes and comments                 |
+| Chat Service     | 5005 | Real-time messaging and chat history                    |
+| Admin Service    | 5006 | Administrative operations                               |
 
-```mermaid
-sequenceDiagram
-    participant C as Client (web app)
-    participant G as api-gateway :8080
-    participant A as auth-service :6001
-    participant PJ as project-service :5002
-    participant P as PostgreSQL
+**Architecture note:** The deployment consists of ten application workloads: three frontends, six domain microservices, and one API gateway.
 
-    C->>G: POST /api/auth/register
-    G->>A: proxy → /register
-    A->>P: create User (bcrypt hash)
-    A->>A: send OTP email (nodemailer/Gmail)
-    A-->>C: 201 created
+### API Gateway
 
-    C->>G: POST /api/auth/login
-    G->>A: proxy → /login
-    A->>P: verify credentials
-    A-->>C: access JWT + refresh token (httpOnly cookies)
+All frontend API traffic enters through a centralized gateway:
 
-    C->>G: GET /api/projects (Bearer access JWT)
-    G->>G: verify JWT → inject x-user-id / x-user-role
-    G->>PJ: proxy with identity headers
-    PJ-->>C: protected data
+```text
+http://localhost:8080
 ```
 
-### Real-time chat flow
+The gateway provides:
 
-```mermaid
-sequenceDiagram
-    participant A as User A (web)
-    participant G as api-gateway :8080
-    participant CS as chat-service :5005
-    participant PG as PostgreSQL
-    participant B as User B (web)
+- JWT authentication and authorization guards.
+- User identity propagation.
+- Centralized routing.
+- Rate limiting.
+- CORS configuration.
+- Security headers.
+- Response compression.
+- WebSocket proxying for Socket.io.
 
-    A->>G: WS upgrade /api/chat (socket.io, JWT)
-    G->>CS: proxied WebSocket
-    B->>G: WS upgrade /api/chat (socket.io, JWT)
-    G->>CS: proxied WebSocket
+### Gateway Routes
 
-    A->>G: emit "chat:message"
-    G->>CS: forward
-    CS->>PG: persist Message
-    CS-->>G: emit to room (User B's socket)
-    G-->>B: forward event
-    CS-->>G: emit unread count
-    G-->>A: delivery confirmation
-```
-
-### Observability pipeline
-
-```mermaid
-flowchart LR
-    subgraph EM["Emitters"]
-        L["Local dev<br/>pnpm run dev"]
-        D["Docker containers"]
-    end
-
-    L & D -->|"OTLP/HTTP :4318"| O["OpenTelemetry Collector<br/>(grafana/otel-lgtm)"]
-
-    O --> LG["Loki :3100<br/>logs"]
-    O --> TP["Tempo<br/>traces"]
-    O --> PM["Prometheus :9090<br/>metrics (OTLP)"]
-
-    LG & TP & PM --> GF["Grafana :3009<br/>📊 HackHub dashboard<br/>admin / admin"]
-
-    GF -.-> DSH["33 panels: request rates,<br/>error rates, latencies,<br/>log streams, TraceQL search"]
-```
+| Route             | Target           | Authentication                      |
+| ----------------- | ---------------- | ----------------------------------- |
+| `/api/auth`       | Auth Service     | Public and protected auth endpoints |
+| `/api/projects`   | Project Service  | JWT required                        |
+| `/api/hackathons` | Project Service  | Public GET, protected operations    |
+| `/api/judges`     | Judge Service    | Public login, protected operations  |
+| `/api/showcase`   | Showcase Service | Public GET, protected interactions  |
+| `/api/chat`       | Chat Service     | JWT required                        |
+| `/api/admin`      | Admin Service    | JWT and role authorization          |
+| `/gateway-health` | API Gateway      | Public                              |
 
 ---
 
-## Monorepo layout
+## 📂 Monorepo Structure
 
-```
+```text
 HackHub/
-├── apps/                          # 10 deployable applications
-│   ├── web/                       # main platform UI          :3000
-│   ├── admin/                     # admin console             :3001
-│   ├── judge/                     # judge console             :3002
-│   ├── api-gateway/               # edge proxy + JWT guard    :8080
-│   ├── auth-service/              # auth, OTP, profiles       :6001
-│   ├── project-service/           # projects, teams, hackathons :5002
-│   ├── judge-service/             # judging, leaderboard      :5003
-│   ├── showcase-service/          # showcase feed, likes      :5004
-│   ├── chat-service/              # socket.io chat            :5005
-│   └── admin-service/             # admin backend             :5006
 │
-├── packages/                      # shared libraries
-│   ├── config/                    # env schema (Zod) + constants
-│   ├── database/                  # Prisma schema, client, migrations
-│   ├── telemetry/                 # OpenTelemetry bootstrap (traces/metrics/logs)
-│   ├── logger/                    # Winston + morgan HTTP logs
-│   ├── error-handler/             # shared Express error middleware
-│   ├── redis/                     # ioredis client (TLS-aware)
-│   ├── utils/                     # JWT helpers, shared zod logic
-│   ├── imagekit/                  # image upload client
-│   ├── types/                     # shared TS types
-│   ├── ui/                        # shadcn/ui component library
-│   ├── eslint-config/             # shared ESLint config
-│   └── typescript-config/         # shared tsconfig bases
+├── apps/
+│   ├── web/                       # Main Next.js frontend
+│   ├── admin/                     # Admin dashboard
+│   ├── judge/                     # Judge dashboard
+│   │
+│   ├── api-gateway/               # Central API gateway
+│   ├── auth-service/              # Authentication
+│   ├── project-service/           # Projects, teams, hackathons
+│   ├── judge-service/             # Judging and evaluations
+│   ├── showcase-service/          # Public showcase
+│   ├── chat-service/              # Real-time chat
+│   └── admin-service/             # Administration API
+│
+├── packages/
+│   ├── config/                    # Environment validation
+│   ├── database/                  # Prisma schema and client
+│   ├── telemetry/                 # OpenTelemetry setup
+│   ├── logger/                    # Winston and Morgan
+│   ├── error-handler/             # Shared Express error handling
+│   ├── redis/                     # Redis client
+│   ├── utils/                     # Shared utilities and JWT helpers
+│   ├── imagekit/                  # ImageKit integration
+│   ├── types/                     # Shared TypeScript types
+│   ├── ui/                        # Shared UI components
+│   ├── eslint-config/             # Shared ESLint configuration
+│   └── typescript-config/         # Shared TypeScript configuration
+│
+├── helm/                          # Kubernetes Helm chart
+│
+├── gitops/
+│   └── argocd/
+│       └── application.yaml       # Argo CD application
 │
 ├── observability/
-│   ├── hackhub-lgtm-dashboard.json  # Grafana dashboard (33 panels)
-│   └── grafana/provisioning/        # dashboard auto-provisioning
+│   ├── hackhub-lgtm-dashboard.json
+│   └── grafana/
+│       └── provisioning/
 │
-├── docker-compose.yml             # full stack: infra + apps + LGTM
-├── apps/*/Dockerfile              # multi-stage image per app
-├── turbo.json                     # task graph
+├── docs/
+│   ├── README.md
+│   └── KUBERNETES-HELM.md
+│
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       ├── release.yml
+│       ├── docker-publish.yml
+│       └── update-gitops.yml
+│
+├── docker-compose.yml
 ├── pnpm-workspace.yaml
-└── vitest.config.ts               # workspace-wide test runner
+├── turbo.json
+├── vitest.config.ts
+├── package.json
+└── README.md
 ```
-
-### Frontend pages
-
-| App       | Routes                                                                                                                                                          |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **web**   | `/dashboard`, `/projects`, `/teams`, `/hackathons`, `/chat`, `/profile`, `/showcase`, `/leaderboard`, `/signin`, `/signup`, `/verify-email`, `/forgot-password` |
-| **judge** | `/login`, `/console`, `/submissions`, `/leaderboard`                                                                                                            |
-| **admin** | `/login`, `/console` → `overview`, `users`, `teams`, `projects`, `hackathons`, `judges`                                                                         |
 
 ---
 
-## Ports
+## 🚀 Getting Started
 
-| Port        | What                               | Notes                                                                 |
-| ----------- | ---------------------------------- | --------------------------------------------------------------------- |
-| 3000        | web frontend                       |                                                                       |
-| 3001        | admin frontend                     |                                                                       |
-| 3002        | judge frontend                     |                                                                       |
-| 4317 / 4318 | OTLP gRPC / HTTP receiver          | where services send telemetry                                         |
-| 5002        | project-service                    | not published in Docker                                               |
-| 5003        | judge-service                      | not published in Docker                                               |
-| 5004        | showcase-service                   | not published in Docker                                               |
-| 5005        | chat-service                       | not published in Docker                                               |
-| 5006        | admin-service                      | not published in Docker                                               |
-| 6001        | auth-service                       | not published in Docker                                               |
-| 8080        | **api-gateway** (single API entry) | only backend port published in Docker                                 |
-| 3009        | **Grafana UI** (admin/admin)       |                                                                       |
-| 3100        | Loki                               |                                                                       |
-| 9090        | Prometheus/Mimir                   |                                                                       |
-| 3200        | Tempo (internal)                   | query via Grafana proxy only                                          |
-| 5432 / 6379 | Postgres / Redis host access       | **commented out in compose** (uncomment if your host tools need them) |
+HackHub supports two main development workflows:
 
-> **Conflict rule:** Docker and local dev share these ports. Only run **one** mode at a time for the same port owner — e.g. the Docker `api-gateway` cannot bind 8080 while your local `pnpm run dev` gateway is running.
-
----
-
-## Quick start — Docker (full stack)
-
-Runs **everything** (databases, migrations, all 7 backends, all 3 frontends, observability) in containers — no local Node/Postgres/Redis needed. This is the fastest way to get the whole platform running.
-
-### The commands
-
-| #   | Command             | What it does                                                         |
-| --- | ------------------- | -------------------------------------------------------------------- |
-| 1️⃣  | `pnpm docker:build` | build all images (optional — `docker:start` builds automatically)    |
-| 2️⃣  | `pnpm docker:start` | **run the project**: build + start everything + migrate + seed admin |
-| 2️⃣  | `pnpm docker:up`    | same, but without seeding the admin (`build + up` only)              |
-| 3️⃣  | `pnpm docker:down`  | stop everything (data is kept; add `pnpm docker:clean` to wipe it)   |
-
-```bash
-pnpm docker:build    # 1. build images
-pnpm docker:start    # 2. start the full stack (incl. admin seed)
-pnpm docker:up       # 2. or: start without seeding
-pnpm docker:down     # 3. stop when done
-```
+1. Docker — run the entire application stack in containers.
+2. Local development — run applications directly on your machine with hot reload.
 
 ### Prerequisites
 
-- **Docker** with Compose v2 (`docker compose version`)
-- A `.env` next to `docker-compose.yml` — Compose reads it for interpolation (e.g. the admin seed values). Images never bake secrets in.
+| Requirement    | Version                 |
+| -------------- | ----------------------- |
+| Node.js        | 20+ (22 recommended)    |
+| pnpm           | 10.33.4                 |
+| Docker         | Docker Engine / Desktop |
+| Docker Compose | V2                      |
+| Git            | Latest stable           |
 
-### 1. Start everything (one command)
-
-```bash
-pnpm docker:start      # build + start all containers + seed the admin user
-```
-
-That single script does the whole flow:
-
-1. `postgres` + `redis` start (health-gated)
-2. one-shot **`migrate`** container runs `prisma migrate deploy`
-3. all 7 backends boot (they wait for `service_completed_successfully`)
-4. `api-gateway` publishes **:8080**, frontends publish **3000/3001/3002**
-5. `lgtm` starts Grafana with the HackHub dashboard auto-provisioned
-6. the first admin user is seeded (idempotent; needs `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env` — skipped with a notice if unset)
-
-> The one-shot `migrate` container is **removed automatically** once its migrations finish (`docker compose rm -sf migrate`), so it won't linger as an `Exited` row in `docker ps`. The seed step runs with `--no-deps`, so it doesn't re-create `migrate` either. Re-run it any time with `pnpm docker:migrate` if you add new migrations.
-
-Prefer steps instead? Every piece is also available on its own:
+Verify your installations:
 
 ```bash
-pnpm docker:up          # steps 1–5 only
-pnpm docker:seed-admin  # step 6 only
+node --version
+pnpm --version
+docker --version
+docker compose version
 ```
 
-### 2. Open it
-
-| URL                       | What                  |
-| ------------------------- | --------------------- |
-| http://localhost:3000     | web app               |
-| http://localhost:3001     | admin console         |
-| http://localhost:3002     | judge console         |
-| http://localhost:8080/api | API gateway           |
-| http://localhost:3009     | Grafana (admin/admin) |
-
-### Useful Docker workflows
+### 1. Clone the repository
 
 ```bash
-# start EVERYTHING (build + migrate + all services + seed admin)
-pnpm docker:start
+git clone https://github.com/ChandrakantaMandal/HackHub.git
 
-# infra only (Postgres + Redis + LGTM) — for local dev beside it
-pnpm docker:infra
-
-# run migrations manually after adding a new one
-pnpm docker:migrate
-
-# create the first admin user inside Docker
-pnpm docker:seed-admin
-
-# view status / logs / restart
-pnpm docker:ps
-pnpm docker:logs            # all services, tail 200
-docker compose logs -f auth-service     # one service
-
-# rebuild one app after changes (run each line separately)
-docker compose build auth-service
-docker compose up -d auth-service
-
-# stop (keep data)  /  stop + wipe data + local images
-pnpm docker:down
-pnpm docker:clean
+cd HackHub
 ```
-
-> **Frontends in Docker are production builds** — changes require a rebuild (`pnpm docker:build` or `docker compose build web`). For hot reload, use [local dev mode](#quick-start--local-dev) instead.
->
-> **Shell tip:** commands above are written one per line because Windows PowerShell 5.1 doesn't support `&&` as a separator (PowerShell 7+ does). In `package.json` scripts `&&` is fine — pnpm runs those through `cmd.exe`.
-
----
-
-## Quick start — local dev
-
-The other way to run HackHub: apps on your host machine with **hot reload**, only the infra (or nothing) in Docker. Prefer this for day-to-day development.
-
-### 1. Prerequisites
-
-- **Node ≥ 20** (`node -v`)
-- **pnpm 10** — `corepack enable` (Node ≥ 25: `npm i -g pnpm@10.33.4`)
-- **PostgreSQL** and **Redis** — one of:
-  - local installs, or
-  - Docker infra only: `pnpm docker:infra` (then uncomment the `ports:` blocks for 5432/6379 in `docker-compose.yml`), or
-  - cloud instances (Neon + Upstash) as this repo's `.env` currently uses.
 
 ### 2. Install dependencies
 
@@ -416,221 +324,572 @@ The other way to run HackHub: apps on your host machine with **hot reload**, onl
 pnpm install
 ```
 
-### 3. Configure environment
+### 3. Configure environment variables
+
+Create your local environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` — at minimum set:
+Configure the required variables:
 
-```
+```env
 DATABASE_URL=postgresql://user:password@localhost:5432/hackhub
-ACCESS_SECRET=generate-a-long-random-string
-REFRESH_SECRET=generate-another-long-random-string
-REDIS_URL=redis://localhost:6379        # Upstash → rediss://... (TLS)
-GMAIL_USER=you@gmail.com
-GMAIL_APP_PASSWORD=your-app-password
+
+ACCESS_SECRET=your-access-secret
+REFRESH_SECRET=your-refresh-secret
+
+REDIS_URL=redis://localhost:6379
+
+GMAIL_USER=your-email@gmail.com
+GMAIL_APP_PASSWORD=your-gmail-app-password
 ```
 
-Every service validates this schema on boot (`packages/config/src/env.ts`) and **exits with a clear error** if something required is missing.
+Additional variables may be required depending on the services and integrations you enable.
 
-### 4. Create the database
+Refer to `.env.example` for the complete environment template.
 
-```bash
-pnpm db:generate     # prisma generate (client)
-pnpm db:migrate      # prisma migrate dev  — apply all migrations
-pnpm db:seed-admin   # optional: create the first admin user
-```
-
-### 5. Start everything
-
-```bash
-pnpm run dev
-```
-
-This runs `turbo dev` — all 10 apps start concurrently:
-
-- 🌐 web → **http://localhost:3000**
-- 🛠 admin → **http://localhost:3001**
-- ⚖️ judge → **http://localhost:3002**
-- 🚪 gateway → **http://localhost:8080/api** (health: `/gateway-health`)
-- 6 backend services on 6001 / 5002–5006 (health: `GET /health`)
-
-Start a single app instead:
-
-```bash
-pnpm --filter web dev            # just the main frontend
-pnpm --filter auth-service dev   # just one backend
-```
-
-### 6. (Optional) Observability while developing locally
-
-Services export telemetry to `http://localhost:4318` by default:
-
-```bash
-pnpm docker:obs       # starts only the LGTM container
-```
-
-Then open **http://localhost:3009** (admin/admin) — your local dev logs, metrics, and traces appear in the pre-provisioned **HackHub** dashboard.
+**Important:** Never commit your actual `.env` file or production credentials.
 
 ---
 
-## Scripts reference
+## 🐳 Docker Deployment
 
-Run from the repo root:
+Docker Compose provides a complete environment for running HackHub.
 
-| Script                   | What it does                                           |
-| ------------------------ | ------------------------------------------------------ |
-| `pnpm run dev`           | start all 10 apps with hot reload (turbo)              |
-| `pnpm build`             | production build of every package/app                  |
-| `pnpm test`              | run the full Vitest suite                              |
-| `pnpm test:watch`        | Vitest watch mode                                      |
-| `pnpm test:coverage`     | V8 coverage report (`text` + `html`)                   |
-| `pnpm lint`              | ESLint across the workspace                            |
-| `pnpm format`            | Prettier across the workspace                          |
-| `pnpm typecheck`         | `tsc --noEmit` across the workspace                    |
-| `pnpm db:generate`       | `prisma generate`                                      |
-| `pnpm db:migrate`        | `prisma migrate dev`                                   |
-| `pnpm db:studio`         | Prisma Studio (DB browser)                             |
-| `pnpm db:seed-admin`     | seed the initial admin user                            |
-| `pnpm docker:start`      | **one command**: build + start full stack + seed admin |
-| `pnpm docker:up`         | build + start the full Docker stack (no seeding)       |
-| `pnpm docker:build`      | build all images (no start)                            |
-| `pnpm docker:infra`      | start only postgres + redis + LGTM                     |
-| `pnpm docker:obs`        | start only the LGTM observability stack                |
-| `pnpm docker:migrate`    | run migrations once in Docker                          |
-| `pnpm docker:seed-admin` | seed admin once in Docker (`--profile tools`)          |
-| `pnpm docker:ps`         | container status                                       |
-| `pnpm docker:logs`       | follow all container logs (tail 200)                   |
-| `pnpm docker:restart`    | restart all containers                                 |
-| `pnpm docker:down`       | stop the stack (data volumes kept)                     |
-| `pnpm docker:clean`      | stop + delete volumes + local images ⚠️                |
+It can start:
 
----
+- PostgreSQL.
+- Redis.
+- Database migration container.
+- Six backend microservices.
+- API Gateway.
+- Three frontend applications.
+- LGTM observability stack.
 
-## Environment variables
-
-Full template: [`.env.example`](./.env.example). All services read the **root** `.env` (loaded by `packages/config/src/env.ts`).
-
-| Variable                                                                 | Required    | Default                          | Purpose                                          |
-| ------------------------------------------------------------------------ | ----------- | -------------------------------- | ------------------------------------------------ |
-| `DATABASE_URL`                                                           | ✅          | —                                | PostgreSQL connection string                     |
-| `ACCESS_SECRET`                                                          | ✅          | —                                | JWT access-token signing key                     |
-| `REFRESH_SECRET`                                                         | ✅          | —                                | JWT refresh-token signing key                    |
-| `REDIS_URL`                                                              | ✅          | —                                | Redis (`redis://` local, `rediss://` Upstash)    |
-| `GMAIL_USER` / `GMAIL_APP_PASSWORD`                                      | ✅          | —                                | OTP + verification emails                        |
-| `AUTH_SERVICE_PORT`                                                      |             | 6001                             | auth-service listen port                         |
-| `API_GATEWAY_PORT`                                                       |             | 8080                             | gateway listen port                              |
-| `PROJECT_SERVICE_PORT`                                                   |             | 5002                             |                                                  |
-| `JUDGE_SERVICE_PORT`                                                     |             | 5003                             |                                                  |
-| `SHOWCASE_SERVICE_PORT`                                                  |             | 5004                             |                                                  |
-| `CHAT_SERVICE_PORT`                                                      |             | 5005                             |                                                  |
-| `ADMIN_SERVICE_PORT`                                                     |             | 5006                             |                                                  |
-| `*_SERVICE_URL`                                                          |             | `http://localhost:<port>`        | gateway → service targets                        |
-| `CORS_ORIGIN`                                                            |             | `http://localhost:3000`          | allowed origin                                   |
-| `JUDGE_CODES`                                                            |             | empty                            | comma-separated judge registration codes         |
-| `API_URL`                                                                |             | `http://localhost:4000`          | public API URL used in emails/links              |
-| `NEXT_PUBLIC_API_URL`                                                    |             | `http://localhost:8080/api/auth` | browser-facing API base (web)                    |
-| `LOG_LEVEL`                                                              |             | `info`                           | Winston log level                                |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`                                            |             | `http://localhost:4318`          | telemetry destination                            |
-| `IMAGEKIT_PUBLIC_KEY` / `IMAGEKIT_PRIVATE_KEY` / `IMAGEKIT_URL_ENDPOINT` | ⬜ optional | —                                | image uploads (endpoints error clearly if unset) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_USERNAME`                      | ⬜ optional | —                                | admin seed values                                |
-
-**Docker overrides:** compose injects its own values for everything (in-network URLs like `http://auth-service:6001`, `DATABASE_URL` → container Postgres, `REDIS_URL` → container Redis) via the `x-backend-env` anchor — your local `.env` service URLs are _not_ used inside containers.
-
----
-
-## Database
-
-- **Schema:** `packages/database/prisma/schema.prisma` — 21 models (`User`, `Team`, `Project`, `Task`, `Submission`, `Judge`, `Evaluation`, `JudgeScore`, `Hackathon`, `Room`, `Message`, `ShowcaseProject`, `Comment`, `Badge`, …)
-- **Migrations:** `packages/database/prisma/migrations/` applied with:
-  - local: `pnpm db:migrate` (dev, interactive)
-  - deploy/Docker: `prisma migrate deploy` (idempotent, non-interactive)
-- **Client:** generated at install/dev time (`pnpm db:generate`); Docker images run `prisma generate` during build.
-- **Browse data:** `pnpm db:studio`
-
----
-
-## Testing & code quality
+### Start the complete platform
 
 ```bash
-pnpm test           # Vitest — 553 tests (unit + integration, supertest)
-pnpm typecheck      # tsc across all workspaces
-pnpm lint           # ESLint 9
-pnpm format         # Prettier
+pnpm docker:start
 ```
 
-- Tests live next to code: `**/*.test.ts` (coverage excludes `.next`, `dist`, config files).
-- **Husky** runs `lint-staged` on every commit: ESLint + Prettier auto-fix for staged files.
+This command builds the required images, starts the containers, applies database migrations, and attempts to seed the initial admin account.
+
+### Useful Docker Commands
+
+| Command                  | Description                                 |
+| ------------------------ | ------------------------------------------- |
+| `pnpm docker:build`      | Build all application images                |
+| `pnpm docker:start`      | Build, start and seed admin                 |
+| `pnpm docker:up`         | Start the complete stack                    |
+| `pnpm docker:infra`      | Start PostgreSQL, Redis and LGTM            |
+| `pnpm docker:obs`        | Start observability only                    |
+| `pnpm docker:migrate`    | Execute database migrations                 |
+| `pnpm docker:seed-admin` | Seed the initial admin                      |
+| `pnpm docker:ps`         | Show container status                       |
+| `pnpm docker:logs`       | Follow application logs                     |
+| `pnpm docker:restart`    | Restart the stack                           |
+| `pnpm docker:down`       | Stop containers                             |
+| `pnpm docker:clean`      | Remove containers, volumes and local images |
+
+### Application URLs
+
+| Application | URL                   |
+| ----------- | --------------------- |
+| Web         | http://localhost:3000 |
+| Admin       | http://localhost:3001 |
+| Judge       | http://localhost:3002 |
+| API Gateway | http://localhost:8080 |
+| Grafana     | http://localhost:3009 |
+
+Grafana default local credentials:
+
+```text
+Username: admin
+Password: admin
+```
+
+Change default credentials before exposing Grafana outside your local environment.
 
 ---
 
-## Observability (LGTM)
+## 💻 Local Development
 
-One container (`grafana/otel-lgtm`) provides **Grafana, Loki, Tempo, and Prometheus/Mimir** plus the OTLP receiver.
+For day-to-day development, you can run the applications directly on your machine.
 
-- **Every backend** boots `@workspace/telemetry` (OpenTelemetry NodeSDK):
-  - traces + metrics (5s interval) + logs exported over **OTLP/HTTP → :4318**
-  - auto-instrumentations cover HTTP, Express, Prisma, Redis, Socket.io…
-- **Logs:** Winston (with daily rotation files) + morgan HTTP logs ship to Loki.
-- **Grafana:** http://localhost:3009 — login `admin`/`admin`.
-- **Dashboard:** the **HackHub** dashboard (33 panels — request rates, error rates, latency percentiles, service log streams, TraceQL trace search) is **auto-provisioned from the repo** on every container start; nothing to import manually.
-- State persists in the `lgtmdata` volume — restarting or recreating the container keeps your dashboards and telemetry history.
-- Tempo (`:3200`) is internal-only; query it through Grafana (datasource proxy).
+### 1. Start infrastructure
+
+Start PostgreSQL, Redis, and observability:
 
 ```bash
-pnpm docker:obs          # start observability only
-pnpm docker:down         # stop everything (lgtmdata volume is kept)
+pnpm docker:infra
+```
+
+Ensure the PostgreSQL and Redis ports are published in Docker Compose if your local applications need to access them.
+
+### 2. Generate Prisma Client
+
+```bash
+pnpm db:generate
+```
+
+### 3. Run database migrations
+
+```bash
+pnpm db:migrate
+```
+
+### 4. Seed the initial admin
+
+```bash
+pnpm db:seed-admin
+```
+
+This step is optional.
+
+### 5. Start all applications
+
+```bash
+pnpm dev
+```
+
+Turborepo starts the applications concurrently.
+
+### Run individual applications
+
+```bash
+pnpm --filter web dev
+
+pnpm --filter admin dev
+
+pnpm --filter judge dev
+
+pnpm --filter api-gateway dev
+
+pnpm --filter auth-service dev
+
+pnpm --filter project-service dev
 ```
 
 ---
 
-## How the Docker images are built
+## 🗄️ Database
 
-Every app has its own **multi-stage Dockerfile** (`apps/*/Dockerfile`), sharing one pattern:
+HackHub uses PostgreSQL 16 with Prisma ORM.
+
+### Database location
+
+```text
+packages/database/
+└── prisma/
+    ├── schema.prisma
+    └── migrations/
+```
+
+The database schema contains 21 models covering the platform's core functionality.
+
+Some important models include:
+
+- User
+- Team
+- Project
+- Task
+- Submission
+- Judge
+- Evaluation
+- JudgeScore
+- Hackathon
+- Room
+- Message
+- ShowcaseProject
+- Comment
+- Badge
+
+### Database Commands
+
+```bash
+# Generate Prisma Client
+pnpm db:generate
+
+# Apply development migrations
+pnpm db:migrate
+
+# Open Prisma Studio
+pnpm db:studio
+
+# Seed initial administrator
+pnpm db:seed-admin
+```
+
+---
+
+## 🧪 Testing & Code Quality
+
+HackHub uses Vitest and Supertest for automated testing.
+
+The workspace currently includes **553 tests** across unit and integration test suites.
+
+### Run tests
+
+```bash
+pnpm test
+```
+
+### Watch mode
+
+```bash
+pnpm test:watch
+```
+
+### Test coverage
+
+```bash
+pnpm test:coverage
+```
+
+### Type checking
+
+```bash
+pnpm typecheck
+```
+
+### Linting
+
+```bash
+pnpm lint
+```
+
+### Formatting
+
+```bash
+pnpm format
+```
+
+### Quality tools
+
+| Tool        | Purpose                      |
+| ----------- | ---------------------------- |
+| Vitest      | Unit and integration testing |
+| Supertest   | HTTP endpoint testing        |
+| ESLint 9    | Code linting                 |
+| Prettier    | Code formatting              |
+| TypeScript  | Type checking                |
+| Husky       | Git hooks                    |
+| lint-staged | Staged-file validation       |
+
+---
+
+## 📊 Observability — LGTM Stack
+
+HackHub includes a built-in observability platform using the LGTM stack.
+
+**LGTM = Loki + Grafana + Tempo + Metrics.**
+
+It provides centralized monitoring for the backend services.
+
+### Architecture
 
 ```mermaid
 flowchart LR
-    S1["<b>base</b><br/>node:22-bookworm-slim<br/>+ pnpm 10.33.4"] -->
-    S2["<b>deps</b><br/>manifests only<br/>→ cached on lockfile<br/>pnpm install --frozen-lockfile"] -->
-    S3["<b>build</b><br/>full source<br/>→ prisma generate<br/>(placeholder env)"] -->
-    S4["<b>runner</b><br/>lean runtime<br/>USER node<br/>CMD start"]
+    subgraph SERVICES["HackHub Services"]
+        AUTH["Auth"]
+        PROJECT["Project"]
+        JUDGE["Judge"]
+        CHAT["Chat"]
+        ADMIN["Admin"]
+        GATEWAY["Gateway"]
+    end
+
+    OTEL["OpenTelemetry Collector"]
+
+    LOKI["Loki"]
+    TEMPO["Tempo"]
+    PROM["Prometheus / Mimir"]
+
+    GRAFANA["Grafana Dashboard"]
+
+    SERVICES --> OTEL
+
+    OTEL --> LOKI
+    OTEL --> TEMPO
+    OTEL --> PROM
+
+    LOKI --> GRAFANA
+    TEMPO --> GRAFANA
+    PROM --> GRAFANA
 ```
 
-Design decisions:
+### Components
 
-- **Layer caching** — only `package.json` files are copied before `pnpm install`, so dependency layers rebuild only when `pnpm-lock.yaml` changes.
-- **`pnpm pkg delete scripts.prepare`** — husky needs `.git`, which isn't in the build context.
-- **Prisma generate at build time** with placeholder env values (`prisma.config.ts` validates env at import), real values are injected at **runtime** by compose.
-- **Backends run via `tsx`** at runtime — no compiled `dist/`.
-- **`openssl` in the runner stage** (backends only) — Prisma probes the OpenSSL CLI to pick its engine; `bookworm-slim` ships only `libssl3`, so without it you'd see `prisma:warn ... failed to detect the libssl/openssl version`. Added in the cheap last stage so the heavy dependency layers stay cached.
-- **`.dockerignore`** excludes `node_modules`, build outputs, `.env` files, logs, tests, and git — secrets never enter an image.
-- **Non-root `node` user** in the final stage.
+| Component        | Responsibility                   |
+| ---------------- | -------------------------------- |
+| OpenTelemetry    | Collect traces, metrics and logs |
+| Loki             | Centralized log storage          |
+| Tempo            | Distributed tracing              |
+| Prometheus/Mimir | Metrics storage and querying     |
+| Grafana          | Visualization and dashboards     |
 
----
+### Features
 
-## Troubleshooting
+- Distributed request tracing.
+- HTTP request metrics.
+- Error-rate monitoring.
+- Request latency analysis.
+- Centralized application logs.
+- Service-level monitoring.
+- TraceQL-based trace exploration.
+- Preconfigured HackHub dashboard.
 
-| Symptom                                        | Fix                                                                                                                         |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `❌ Environment validation failed!` on boot    | A required variable is missing/invalid in root `.env` — the message lists exactly which keys failed.                        |
-| `EADDRINUSE` on 8080/3000/3001/3002            | Local dev and Docker both own that port — stop one side (`pnpm docker:down` or `Ctrl+C` the dev server).                    |
-| Redis `MaxRetriesPerRequestError` with Upstash | `REDIS_URL` must be `rediss://…` (TLS). Local Redis uses `redis://`. Restart dev servers after changing `.env`.             |
-| Prisma errors after pulling changes            | `pnpm db:generate && pnpm db:migrate`                                                                                       |
-| Docker backend won't start                     | Check env inside compose (`x-backend-env`): required vars are validated at boot. `pnpm docker:logs` shows which key failed. |
-| Migrations not applied in Docker               | They run automatically via the one-shot `migrate` service; run manually with `pnpm docker:migrate`.                         |
-| `[docker:start] seed-admin skipped`            | `ADMIN_EMAIL` / `ADMIN_PASSWORD` missing from `.env` — the stack still starts; set them and run `pnpm docker:seed-admin`.   |
-| Frontend can't reach API in Docker             | Frontends are baked with `NEXT_PUBLIC_API_URL` / `GATEWAY_URL` build args — rebuild after changing them.                    |
-| No telemetry in Grafana                        | Ensure LGTM is up (`pnpm docker:obs`) and `OTEL_EXPORTER_OTLP_ENDPOINT` points to `:4318`.                                  |
-| Reset everything                               | `pnpm docker:clean` — removes containers, **volumes (all data)**, and local images.                                         |
+The repository includes a Grafana dashboard with 33 panels.
 
----
-
-## Health checks
+### Start observability
 
 ```bash
-curl http://localhost:8080/gateway-health        # api-gateway
-curl http://localhost:6001/health                # auth-service (any backend port)
-# every backend exposes GET /health → { "status": "healthy", "service": "..." }
+pnpm docker:obs
 ```
+
+Open:
+
+```text
+http://localhost:3009
+```
+
+---
+
+## ☸️ Kubernetes & Helm Deployment
+
+HackHub supports Kubernetes-based deployment using **k3s, Helm, Docker, GHCR, GitHub Actions, and Argo CD**.
+
+The Kubernetes deployment configuration is maintained separately from the main application documentation.
+
+### Deployment Architecture
+
+```mermaid
+flowchart TD
+    DEV["Developer"]
+    GIT["GitHub Repository"]
+    CI["GitHub Actions CI"]
+    RELEASE["Semantic Release"]
+    DOCKER["Docker Image Build"]
+    GHCR["GitHub Container Registry"]
+    GITOPS["Update Helm Production Values"]
+    ARGO["Argo CD"]
+    K8S["Kubernetes / k3s"]
+    APP["HackHub Applications"]
+
+    DEV --> GIT
+    GIT --> CI
+    CI --> RELEASE
+    RELEASE --> DOCKER
+    DOCKER --> GHCR
+    GHCR --> GITOPS
+    GITOPS --> ARGO
+    ARGO --> K8S
+    K8S --> APP
+```
+
+### Deployment Technologies
+
+| Technology       | Responsibility                      |
+| ---------------- | ----------------------------------- |
+| Docker           | Application containerization        |
+| Kubernetes / k3s | Application orchestration           |
+| Helm             | Kubernetes deployment configuration |
+| GHCR             | Container image registry            |
+| GitHub Actions   | CI/CD automation                    |
+| Semantic Release | Automated versioning                |
+| Argo CD          | GitOps continuous deployment        |
+
+### Deployment Capabilities
+
+- Ten application workloads deployed to Kubernetes.
+- Helm-based application configuration.
+- Development and production values files.
+- PostgreSQL and Redis infrastructure.
+- Kubernetes Secrets and ConfigMaps.
+- Database migration Jobs.
+- Kubernetes Services and Ingress.
+- Resource requests and limits.
+- Horizontal Pod Autoscaling.
+- Pod Disruption Budgets.
+- Automated Docker image publishing.
+- Semantic version-based releases.
+- GitOps-based deployment synchronization.
+- Helm rollback and Git-based recovery.
+
+### Deployment Documentation
+
+For the complete step-by-step Kubernetes deployment instructions, configuration examples, GitHub Actions workflows, Helm chart setup, GHCR integration, and Argo CD configuration, see:
+
+📖 **[Kubernetes, Helm & GitOps Deployment Guide](./docs/KUBERNETES-HELM.md)**
+
+Additional documentation:
+
+- [Documentation Index](./docs/README.md)
+- [GitOps & Argo CD Guide](./gitops/README.md)
+
+**Production deployment flow:**
+
+1. Push application changes to GitHub.
+2. GitHub Actions validates the code.
+3. Semantic Release calculates the application version.
+4. Docker images are built and published to GHCR.
+5. The GitOps workflow updates production Helm values.
+6. Argo CD detects the Git change.
+7. Kubernetes synchronizes and deploys the new version.
+
+Git remains the source of truth for the desired production deployment configuration.
+
+---
+
+## 📜 Scripts Reference
+
+Run these commands from the repository root.
+
+| Command              | Description                         |
+| -------------------- | ----------------------------------- |
+| `pnpm dev`           | Start all applications              |
+| `pnpm build`         | Build all packages and applications |
+| `pnpm test`          | Run all tests                       |
+| `pnpm test:watch`    | Run tests in watch mode             |
+| `pnpm test:coverage` | Generate test coverage              |
+| `pnpm lint`          | Run ESLint                          |
+| `pnpm format`        | Format project files                |
+| `pnpm typecheck`     | TypeScript validation               |
+| `pnpm db:generate`   | Generate Prisma Client              |
+| `pnpm db:migrate`    | Run database migrations             |
+| `pnpm db:studio`     | Open Prisma Studio                  |
+| `pnpm db:seed-admin` | Create initial admin                |
+| `pnpm docker:start`  | Start full Docker stack             |
+| `pnpm docker:down`   | Stop Docker stack                   |
+| `pnpm docker:clean`  | Clean Docker resources              |
+
+For the complete list of Docker and development scripts, refer to the root `package.json`.
+
+---
+
+## 🔐 Security
+
+HackHub implements multiple application and infrastructure security practices.
+
+- JWT access and refresh-token authentication.
+- Refresh-token rotation.
+- HTTP-only authentication cookies.
+- bcrypt password hashing.
+- OTP email verification.
+- Zod request validation.
+- Centralized gateway authentication.
+- Role-based authorization.
+- Helmet security headers.
+- CORS restrictions.
+- API rate limiting.
+- Environment variable validation.
+- Kubernetes Secrets for sensitive configuration.
+- Non-root Docker runtime users.
+- Private internal database and Redis services.
+
+**Production recommendations:**
+
+- Use strong, unique secrets.
+- Enforce HTTPS.
+- Never commit credentials.
+- Restrict access to administrative interfaces.
+- Use immutable production image tags.
+- Configure database backups.
+- Review Kubernetes RBAC permissions.
+- Regularly scan and update container images.
+
+---
+
+## 🗺️ Development Roadmap
+
+The following areas represent possible future improvements:
+
+- [ ] Advanced team collaboration tools.
+- [ ] Improved project discovery and filtering.
+- [ ] Enhanced judging analytics.
+- [ ] Advanced hackathon management.
+- [ ] Notification system.
+- [ ] Expanded observability dashboards.
+- [ ] Production-grade backup automation.
+- [ ] Multi-node Kubernetes deployment.
+- [ ] Automated security and vulnerability scanning.
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome!
+
+To contribute:
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Make your changes.
+4. Run tests and quality checks.
+5. Commit your changes.
+6. Open a pull request.
+
+### Example
+
+```bash
+git checkout -b feat/your-feature
+
+git add .
+
+git commit -m "feat: add your feature"
+
+git push origin feat/your-feature
+```
+
+Please ensure your changes pass the project's CI checks before submitting a pull request.
+
+---
+
+## 📚 Documentation
+
+| Document                                       | Description                                                   |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| [Main README](./README.md)                     | Project overview, architecture and development                |
+| [Documentation Index](./docs/README.md)        | Documentation navigation                                      |
+| [Kubernetes & Helm](./docs/KUBERNETES-HELM.md) | Complete Kubernetes, Helm, GHCR, CI/CD and Argo CD deployment |
+| [GitOps Guide](./gitops/README.md)             | GitOps configuration and Argo CD                              |
+
+---
+
+## 📄 License
+
+Add your project's chosen license here and include the corresponding `LICENSE` file in the repository.
+
+---
+
+## 👨‍💻 Project Information
+
+**Project:** HackHub
+
+**Repository:** [ChandrakantaMandal/HackHub](https://github.com/ChandrakantaMandal/HackHub)
+
+**Architecture:** pnpm + Turborepo Monorepo + Express Microservices
+
+**Frontend:** Next.js + React + Tailwind CSS
+
+**Backend:** Express + TypeScript + Prisma
+
+**Database:** PostgreSQL + Redis
+
+**Containerization:** Docker + Docker Compose
+
+**Orchestration:** Kubernetes + Helm
+
+**CI/CD:** GitHub Actions + Semantic Release
+
+**GitOps:** Argo CD
+
+**Observability:** OpenTelemetry + Grafana + Loki + Tempo + Prometheus/Mimir
+
+---
+
+<p align="center">
+  <strong>HackHub — Build Together. Compete Together. Grow Together. 🚀</strong>
+</p>

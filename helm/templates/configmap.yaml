@@ -1,0 +1,24 @@
+apiVersion: v1 kind: ConfigMap metadata: name:
+{{ include "hackhub.fullname" . }}-config labels:
+{{- include "hackhub.labels" . | nindent 4 }}
+data: NODE_ENV:
+{{ .Values.common.nodeEnv | quote }}
+CORS_ORIGIN:
+{{ .Values.common.corsOrigin | quote }}
+LOG_LEVEL:
+{{ .Values.common.logLevel | quote }}
+
+AUTH_SERVICE_URL: "http://{{ include "hackhub.fullname" . }}-auth-service:6001"
+PROJECT_SERVICE_URL:
+"http://{{ include "hackhub.fullname" . }}-project-service:5002"
+JUDGE_SERVICE_URL:
+"http://{{ include "hackhub.fullname" . }}-judge-service:5003"
+SHOWCASE_SERVICE_URL:
+"http://{{ include "hackhub.fullname" . }}-showcase-service:5004"
+CHAT_SERVICE_URL: "http://{{ include "hackhub.fullname" . }}-chat-service:5005"
+ADMIN_SERVICE_URL:
+"http://{{ include "hackhub.fullname" . }}-admin-service:5006"
+{{- if .Values.common.otelEndpoint }}
+  OTEL_EXPORTER_OTLP_ENDPOINT:
+  {{ .Values.common.otelEndpoint | quote }}
+{{- end }}

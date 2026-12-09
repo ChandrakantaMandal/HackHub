@@ -1,0 +1,35 @@
+{{- if .Values.redis.enabled }}
+  --- apiVersion: v1 kind: Service metadata: name:
+  {{ include "hackhub.fullname" . }}-redis spec: type: ClusterIP selector:
+  app.kubernetes.io/component: redis app.kubernetes.io/instance:
+  {{ .Release.Name }}
+  ports: - name: redis port:
+  {{ .Values.redis.port }}
+  targetPort: redis --- apiVersion: apps/v1 kind: StatefulSet metadata: name:
+  {{ include "hackhub.fullname" . }}-redis spec: serviceName:
+  {{ include "hackhub.fullname" . }}-redis replicas: 1 selector: matchLabels:
+  app.kubernetes.io/component: redis app.kubernetes.io/instance:
+  {{ .Release.Name }}
+  template: metadata: labels: app.kubernetes.io/component: redis
+  app.kubernetes.io/instance:
+  {{ .Release.Name }}
+  spec: containers: - name: redis image:
+  {{ .Values.redis.image | quote }}
+  command: - sh - -ec - exec redis-server --appendonly yes --requirepass
+  "$REDIS_PASSWORD" env: - name: REDIS_PASSWORD valueFrom: secretKeyRef: name:
+  {{ .Values.existingSecret }}
+  key: REDIS_PASSWORD ports: - name: redis containerPort: 6379 volumeMounts: -
+  name: redis-data mountPath: /data resources:
+  {{- toYaml .Values.redis.resources | nindent 12 }}
+  readinessProbe: exec: command: - sh - -ec - redis-cli -a "$REDIS_PASSWORD"
+  ping | grep -q PONG initialDelaySeconds: 5 periodSeconds: 10 livenessProbe:
+  exec: command: - sh - -ec - redis-cli -a "$REDIS_PASSWORD" ping | grep -q PONG
+  initialDelaySeconds: 20 periodSeconds: 20 volumeClaimTemplates: - metadata:
+  name: redis-data spec: accessModes: - ReadWriteOnce
+  {{- if .Values.redis.storageClassName }}
+    storageClassName:
+    {{ .Values.redis.storageClassName | quote }}
+  {{- end }}
+  resources: requests: storage:
+  {{ .Values.redis.storage }}
+{{- end }}

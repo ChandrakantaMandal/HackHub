@@ -1,0 +1,83 @@
+name: Update GitOps
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Released application version"
+        required: true
+        type: string
+
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Application version to deploy"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hackhub-gitops-production
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update production Helm configuration
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install yq
+        uses: mikefarah/yq@v4.47.2
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Update Helm chart version
+        env:
+          APP_VERSION: ${{ inputs.version }}
+        run: |
+          yq -i '.version = strenv(APP_VERSION)' helm/Chart.yaml
+          yq -i '.appVersion = strenv(APP_VERSION)' helm/Chart.yaml
+
+      - name: Update production image tag
+        env:
+          APP_VERSION: ${{ inputs.version }}
+        run: |
+          yq -i '.image.tag = strenv(APP_VERSION)' helm/values-prod.yaml
+
+      - name: Validate Helm chart
+        run: |
+          helm lint helm \
+            -f helm/values-prod.yaml
+
+          helm template hackhub helm \
+            --namespace hackhub \
+            -f helm/values.yaml \
+            -f helm/values-prod.yaml
+
+      - name: Commit GitOps changes
+        env:
+          APP_VERSION: ${{ inputs.version }}
+        run: |
+          git add \
+            helm/Chart.yaml \
+            helm/values-prod.yaml
+
+          if git diff --cached --quiet; then
+            echo "No Helm changes detected."
+            exit 0
+          fi
+
+          git commit -m "chore(gitops): deploy v${APP_VERSION}"
+          git push origin HEAD:main

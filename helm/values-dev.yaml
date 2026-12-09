@@ -1,0 +1,4 @@
+common: nodeEnv: development corsOrigin: "http://localhost:3000" ingress:
+enabled: false postgres: storage: 2Gi redis: storage: 1Gi apps: web: replicas: 1
+api-gateway: replicas: 1 autoscaling: enabled: false disruptionBudget: enabled:
+false

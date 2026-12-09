@@ -1,0 +1,18 @@
+{{- if .Values.disruptionBudget.enabled }}
+  {{- range $name, $app := .Values.apps }}
+    {{- if $app.enabled }}
+      --- apiVersion: policy/v1 kind: PodDisruptionBudget metadata: name:
+      {{ include "hackhub.fullname" $ }}-{{ $name }}
+      labels:
+      {{- include "hackhub.labels" $ | nindent 4 }}
+      app.kubernetes.io/component:
+      {{ $name }}
+      spec: minAvailable:
+      {{ $.Values.disruptionBudget.minAvailable }}
+      selector: matchLabels: app.kubernetes.io/component:
+      {{ $name }}
+      app.kubernetes.io/instance:
+      {{ $.Release.Name }}
+    {{- end }}
+  {{- end }}
+{{- end }}

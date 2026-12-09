@@ -1,0 +1,40 @@
+appsEnabled: true nameOverride: "" fullnameOverride: hackhub image: registry:
+ghcr.io organization: chandrakantamandal/hackhub tag: latest pullPolicy:
+IfNotPresent pullSecrets: [] existingSecret: hackhub-secrets serviceAccount:
+create: true name: "" migration: enabled: true backoffLimit: 3
+activeDeadlineSeconds: 600 waitImage: busybox:1.36 postgres: enabled: true
+image: postgres:16-alpine port: 5432 storage: 8Gi storageClassName: ""
+resources: requests: cpu: 100m memory: 256Mi limits: cpu: "1" memory: 1Gi redis:
+enabled: true image: redis:7-alpine port: 6379 storage: 2Gi storageClassName: ""
+resources: requests: cpu: 50m memory: 96Mi limits: cpu: 500m memory: 384Mi
+common: nodeEnv: production corsOrigin: "https://hackhub.example.com"
+otelEndpoint: "" logLevel: info apps: web: enabled: true image: web port: 3000
+replicas: 2 frontend: true resources: requests: cpu: 150m memory: 256Mi limits:
+cpu: 750m memory: 768Mi admin: enabled: true image: admin port: 3001 replicas: 1
+frontend: true resources: requests: cpu: 75m memory: 192Mi limits: cpu: 500m
+memory: 512Mi judge: enabled: true image: judge port: 3002 replicas: 1 frontend:
+true resources: requests: cpu: 75m memory: 192Mi limits: cpu: 500m memory: 512Mi
+api-gateway: enabled: true image: api-gateway port: 8080 replicas: 2 frontend:
+false resources: requests: cpu: 150m memory: 192Mi limits: cpu: 750m memory:
+512Mi auth-service: enabled: true image: auth-service port: 6001 replicas: 1
+frontend: false resources: requests: cpu: 100m memory: 160Mi limits: cpu: 500m
+memory: 512Mi project-service: enabled: true image: project-service port: 5002
+replicas: 1 frontend: false resources: requests: cpu: 100m memory: 160Mi limits:
+cpu: 500m memory: 512Mi judge-service: enabled: true image: judge-service port:
+5003 replicas: 1 frontend: false resources: requests: cpu: 75m memory: 128Mi
+limits: cpu: 400m memory: 384Mi showcase-service: enabled: true image:
+showcase-service port: 5004 replicas: 1 frontend: false resources: requests:
+cpu: 75m memory: 128Mi limits: cpu: 400m memory: 384Mi chat-service: enabled:
+true image: chat-service port: 5005 replicas: 1 frontend: false resources:
+requests: cpu: 100m memory: 160Mi limits: cpu: 500m memory: 512Mi admin-service:
+enabled: true image: admin-service port: 5006 replicas: 1 frontend: false
+resources: requests: cpu: 75m memory: 128Mi limits: cpu: 400m memory: 384Mi
+ingress: enabled: false className: nginx host: hackhub.example.com adminHost:
+admin.hackhub.example.com judgeHost: judge.hackhub.example.com annotations:
+nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+nginx.ingress.kubernetes.io/proxy-buffering: "off" tls: enabled: true
+secretName: hackhub-tls paths: api: /api web: / autoscaling: enabled: false
+minReplicas: 2 maxReplicas: 5 targetCPUUtilizationPercentage: 80
+disruptionBudget: enabled: false minAvailable: 1
